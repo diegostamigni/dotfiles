@@ -1,20 +1,10 @@
 ;; -*- lexical-binding: t; -*-
 
-;;; package --- summary
-(require 'package)
-
-;;; commentary:
-;; main Emacs configuration
-
-;;; code:
-(add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/"))
-(add-to-list 'package-archives '("gnu" . "https://elpa.gnu.org/packages/"))
-(add-to-list 'package-archives '("nongnu" . "https://elpa.nongnu.org/nongnu/"))
-(package-initialize)
-
+;; bootstrap straight
 (defvar bootstrap-version)
 (let ((bootstrap-file
-       (expand-file-name "straight/repos/straight.el/bootstrap.el" user-emacs-directory))
+       (expand-file-name "straight/repos/straight.el/bootstrap.el"
+                         user-emacs-directory))
       (bootstrap-version 6))
   (unless (file-exists-p bootstrap-file)
     (with-current-buffer
@@ -25,18 +15,11 @@
       (eval-print-last-sexp)))
   (load bootstrap-file nil 'nomessage))
 
-(unless (package-installed-p 'use-package)
-  (package-refresh-contents)
-  (package-install 'use-package))
+;; install and configure use-package via straight
+(straight-use-package 'use-package)
+(setq straight-use-package-by-default t)
 
-(unless (package-installed-p 'vc-use-package)
-  (package-vc-install "https://github.com/slotThe/vc-use-package"))
-
-(eval-when-compile
-  (require 'use-package)
-  (require 'vc-use-package)
-  ;; (setq use-package-verbose t)
-)
+(require 'use-package)
 
 (use-package which-key
   :ensure t
@@ -54,15 +37,17 @@
 (use-package lsp-mode
   :ensure t
   :defer t
+  :init
+  (setq lsp-keymap-prefix "C-c l")
+  :config
+  (lsp-enable-which-key-integration t)
   :hook (
-  	(terraform-mode . lsp-deferred)
-    (go-mode . lsp-deferred)
+    (terraform-mode . lsp-deferred)
+    (go-ts-mode . lsp-deferred)
     (csharp-mode . lsp-deferred)
     (c-mode . lsp-deferred)
     (swift-mode . lsp-deferred)
-    (typescript-mode . lsp-deferred))
-  :config
-  (lsp-enable-which-key-integration t))
+    (typescript-mode . lsp-deferred)))
 (use-package lsp-ui
   :ensure t
   :hook (lsp-mode . lsp-ui-mode)
@@ -84,34 +69,49 @@
 (use-package yaml-mode
   :ensure t
   :defer t)
-(use-package json-mode
+(use-package jsonian
+  :straight (jsonian :type git :host github :repo "iwahbe/jsonian")
   :ensure t
-  :defer t)
+  :defer t
+  :after so-long
+  :mode "\\.json\\'"
+  :custom
+  (jsonian-no-so-long-mode))
 (use-package ligature :ensure t)
 (use-package rg
   :ensure t
   :init
   (rg-enable-default-bindings))
-(use-package go-mode
-  :ensure t
-  :defer t)
 (use-package gotest
   :ensure t
-  :after go-mode)
+  :after go-ts-mode)
+(use-package go-ts-mode
+  :ensure nil
+  :mode ("\\.go\\'" . go-ts-mode)
+  :hook (go-ts-mode . my/go-ts-mode-setup)
+  :preface
+  (defun my/go-ts-mode-setup ()
+    (setq go-ts-mode-indent-offset 4)))
 (use-package counsel
   :ensure t
+  :after ivy
   :bind (("C-M-j" . 'counsel-switch-buffer-other-window)
          :map minibuffer-local-map
          ("C-r" . 'counsel-minibuffer-history))
   :defer t
-  :init
+  :config
     (ivy-rich-mode 1))
 (use-package counsel-projectile
   :ensure t
   :after counsel)
 (use-package restclient
   :ensure t
-  :defer t)
+  :defer t
+  :mode ("\\.http\\'" . restclient-mode)
+  :config
+  (use-package restclient-jq
+    :after restclient
+    :ensure t))
 (use-package uuidgen
   :ensure t
   :defer t)
@@ -157,10 +157,10 @@
   :defer t)
 (use-package go-tag
   :ensure t
-  :after go-mode)
+  :after go-ts-mode)
 (use-package dap-mode
   :ensure t
-  :after go-mode	
+  :after go-ts-mode	
   :config
   (dap-ui-mode 1)
   (tooltip-mode 1)
@@ -209,14 +209,13 @@
 (use-package ivy
   :ensure t
   :defer t
-  :init
+  :config
     (ivy-mode 1))
 (use-package ivy-rich
   :ensure t
   :defer t
-  :init
-    (ivy-rich-mode 1)
   :config
+  (ivy-rich-mode 1)
   (setcdr (assq t ivy-format-functions-alist) #'ivy-format-function-line)
   (setq ivy-rich-project-root-cache-mode 1))
 (use-package terraform-mode
@@ -266,7 +265,7 @@
   :ensure t
   :defer t)
 (use-package wgrep
-  :vc (:fetcher github :repo mhayashi1120/Emacs-wgrep)
+  :straight (wgrep :type git :host github :repo "mhayashi1120/Emacs-wgrep")
   :ensure t)
 (use-package flycheck
   :ensure t
@@ -274,6 +273,7 @@
 
 (require 'dired-x)
 (require 'dap-dlv-go)
+(require 'esh-module)
 
 (defun efs/configure-eshell ()
   (add-hook 'eshell-pre-command-hook 'eshell-save-some-history)
@@ -289,7 +289,7 @@
 (defun lsp-go-install-save-hooks ()
   (add-hook 'before-save-hook #'lsp-format-buffer t t)
   (add-hook 'before-save-hook #'lsp-organize-imports t t))
-(add-hook 'go-mode-hook #'lsp-go-install-save-hooks)
+(add-hook 'go-ts-mode-hook #'lsp-go-install-save-hooks)
 (lsp-register-custom-settings
  '(("gopls.completeUnimported" t t)
    ("gopls.staticcheck" t t)))
@@ -300,7 +300,7 @@
 (add-hook 'csharp-mode-hook #'lsp-csharp-install-save-hooks)
 
 ;; other configs
-(ligature-set-ligatures 't '("www" "go-mode"))
+(ligature-set-ligatures 't '("www" "go-ts-mode"))
 (ligature-set-ligatures 'prog-mode
   '("www" "**" "***" "**/" "*>" "*/" "\\\\" "\\\\\\" "{-" "::"
    ":::" ":=" "!!" "!=" "!==" "-}" "----" "-->" "->" "->>"
@@ -396,6 +396,7 @@
 (setq backup-directory-alist `(("." . "~/.saves")))
 (setq projectile-project-search-path '("~/Developer"))
 (setq package-enable-at-startup nil)
+(add-to-list 'major-mode-remap-alist '(go-mode . go-ts-mode))
 (setq magit-repository-directories
         '(("~/Developer" . 0)
           ("~/Developer" . 1)))
@@ -443,20 +444,6 @@
 (add-hook 'compilation-filter-hook 'ansi-color-compilation-filter)
 (setcdr (assq t ivy-format-functions-alist) #'ivy-format-function-line)
 
-;;; .emacs ends here
-(custom-set-variables
- ;; custom-set-variables was added by Custom.
- ;; If you edit it by hand, you could mess it up, so be careful.
- ;; Your init file should contain only one such instance.
- ;; If there is more than one, they won't work right.
- '(package-vc-selected-packages
-   '((vc-use-package :vc-backend Git :url
-		     "https://github.com/slotThe/vc-use-package"))))
-(custom-set-faces
- ;; custom-set-faces was added by Custom.
- ;; If you edit it by hand, you could mess it up, so be careful.
- ;; Your init file should contain only one such instance.
- ;; If there is more than one, they won't work right.
- )
+(add-to-list 'eshell-modules-list 'eshell-tramp)
 (put 'downcase-region 'disabled nil)
 (put 'upcase-region 'disabled nil)
