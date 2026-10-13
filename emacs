@@ -22,25 +22,23 @@
 (require 'use-package)
 
 (use-package which-key
-  :ensure t
-  :defer t
   :diminish which-key-mode
   :config
   (which-key-mode)
   (setq which-key-idle-delay 1))
 (use-package magit
-  :ensure t
   :defer t)
 (use-package avy
-  :ensure t
   :defer t)
 (use-package lsp-mode
-  :ensure t
   :defer t
   :init
   (setq lsp-keymap-prefix "C-c l")
   :config
   (lsp-enable-which-key-integration t)
+  (lsp-register-custom-settings
+   '(("gopls.completeUnimported" t t)
+     ("gopls.staticcheck" t t)))
   :hook (
     (terraform-mode . lsp-deferred)
     (go-ts-mode . lsp-deferred)
@@ -49,51 +47,42 @@
     (swift-mode . lsp-deferred)
     (typescript-mode . lsp-deferred)))
 (use-package lsp-ui
-  :ensure t
   :hook (lsp-mode . lsp-ui-mode)
   :defer t
   :custom
    (lsp-ui-doc-show-with-cursor 't)
    (lsp-ui-doc-delay 1)
    (lsp-ui-doc-position 'at-point)
-   (lsp-ui-imenu-auto-refresh 0))
+   (lsp-ui-imenu-auto-refresh nil))
 (use-package lsp-ivy
-  :ensure t
   :defer t)
 (use-package company
-  :ensure t
   :defer t)
 (use-package yasnippet
-  :ensure t
   :defer t)
 (use-package yaml-mode
-  :ensure t
   :defer t)
 (use-package jsonian
   :straight (jsonian :type git :host github :repo "iwahbe/jsonian")
-  :ensure t
   :defer t
-  :after so-long
-  :mode "\\.json\\'"
-  :custom
-  (jsonian-no-so-long-mode))
-(use-package ligature :ensure t)
+  :mode ("\\.json\\'" . jsonian-mode)
+  :config
+  (with-eval-after-load 'so-long
+    (jsonian-no-so-long-mode)))
+(use-package ligature)
 (use-package rg
-  :ensure t
   :init
   (rg-enable-default-bindings))
 (use-package gotest
-  :ensure t
   :after go-ts-mode)
 (use-package go-ts-mode
-  :ensure nil
+  :straight nil
   :mode ("\\.go\\'" . go-ts-mode)
   :hook (go-ts-mode . my/go-ts-mode-setup)
   :preface
   (defun my/go-ts-mode-setup ()
     (setq go-ts-mode-indent-offset 4)))
 (use-package counsel
-  :ensure t
   :after ivy
   :bind (("C-M-j" . 'counsel-switch-buffer-other-window)
          :map minibuffer-local-map
@@ -102,28 +91,22 @@
   :config
     (ivy-rich-mode 1))
 (use-package counsel-projectile
-  :ensure t
   :after counsel)
 (use-package restclient
-  :ensure t
   :defer t
   :mode ("\\.http\\'" . restclient-mode)
   :config
   (use-package restclient-jq
-    :after restclient
-    :ensure t))
+    :after restclient))
 (use-package uuidgen
-  :ensure t
   :defer t)
 (use-package exec-path-from-shell
-  :ensure t
   :init
   (setq exec-path-from-shell-arguments '("-l"))
   :config
   (exec-path-from-shell-initialize)
   (exec-path-from-shell-copy-envs '("PATH" "GOPATH")))
 (use-package vs-dark-theme
-  :ensure t
   :config
   (defun my/apply-font (frame)
     (with-selected-frame frame
@@ -136,7 +119,6 @@
     (my/apply-font (selected-frame)))
   (load-theme 'vs-dark t))
 (use-package projectile
-  :ensure t
   :defer t	
   :init
   (projectile-mode +1)
@@ -144,53 +126,46 @@
               ("s-p" . projectile-command-map)
               ("C-c p" . projectile-command-map)))
 (use-package multiple-cursors
-  :ensure t
   :defer t)
 (use-package move-text
-  :ensure t
   :defer t)
 (use-package dockerfile-mode
-  :ensure t
   :defer t)
 (use-package markdown-mode
-  :ensure t
   :defer t)
 (use-package go-tag
-  :ensure t
   :after go-ts-mode)
 (use-package dap-mode
-  :ensure t
-  :after go-ts-mode	
+  :commands (dap-debug dap-next dap-step-in dap-step-out dap-disconnect)
+  :init
+  (setq dap-auto-configure-features '(sessions locals controls tooltip))
   :config
+  (require 'dap-dlv-go)
   (dap-ui-mode 1)
   (tooltip-mode 1)
   (dap-ui-controls-mode 1)
   (dap-tooltip-mode 1))
 (use-package eterm-256color
-  :ensure t
   :hook (term-mode . eterm-256color-mode))
 (use-package vterm
-  :ensure t
   :commands vterm
   :config
   (setq term-prompt-regexp "^[^#$%>\n]*[#$%>] *")
   (setq vterm-max-scrollback 10000))
 (use-package eshell
+  :straight nil
   :hook (eshell-first-time-mode . efs/configure-eshell))
 (use-package eat
-  :ensure t
   :config
   (eat-eshell-mode 1)
   (eat-eshell-visual-command-mode 1)
   (setq eshell-visual-commands nil))
 (use-package eshell-git-prompt
-  :ensure t
   :commands eshell	
   :config
   (eshell-git-prompt-use-theme 'git-radar))
-(use-package nerd-icons :ensure t)
+(use-package nerd-icons)
 (use-package mood-line
-  :ensure t
   :init
   (mood-line-mode)
   :config
@@ -207,72 +182,54 @@
                       :overline nil
                       :underline nil))
 (use-package ivy
-  :ensure t
   :defer t
   :config
     (ivy-mode 1))
 (use-package ivy-rich
-  :ensure t
   :defer t
   :config
   (ivy-rich-mode 1)
   (setcdr (assq t ivy-format-functions-alist) #'ivy-format-function-line)
-  (setq ivy-rich-project-root-cache-mode 1))
+  (ivy-rich-project-root-cache-mode 1))
 (use-package terraform-mode
-  :ensure t
   :defer t
   :hook (terraform-mode . terraform-format-on-save-mode))
 (use-package treemacs
-  :ensure t
   :defer t)
 (use-package treemacs-projectile
-  :after (treemacs projectile)
-  :ensure t)
+  :after (treemacs projectile))
 (use-package treemacs-magit
-  :after (treemacs magit)
-  :ensure t)
+  :after (treemacs magit))
 (use-package lsp-treemacs
-  :ensure t
   :after (treemacs lsp-mode))
 (use-package pdf-tools
-  :ensure t
   :defer t)
 (use-package undo-fu
-  :ensure t
   :config
   (setq undo-fu-allow-undo-in-region t))
 (use-package undo-fu-session
-  :ensure t
   :config
   (undo-fu-session-global-mode))
 (use-package vundo
-  :ensure t
   :defer t)
 (use-package go-playground
-  :ensure t
   :defer t
   :config
   (setq go-playground-init-command "go mod init example.com"))
 (use-package swift-mode
-  :ensure t
   :defer t)
 (use-package lsp-sourcekit
-  :ensure t
   :defer t
   :config
   (setq lsp-sourcekit-executable (string-trim (shell-command-to-string "xcrun --find sourcekit-lsp"))))
 (use-package typescript-mode
-  :ensure t
   :defer t)
 (use-package wgrep
-  :straight (wgrep :type git :host github :repo "mhayashi1120/Emacs-wgrep")
-  :ensure t)
+  :straight (wgrep :type git :host github :repo "mhayashi1120/Emacs-wgrep"))
 (use-package flycheck
-  :ensure t
   :defer t)
 
 (require 'dired-x)
-(require 'dap-dlv-go)
 (require 'esh-module)
 
 (defun efs/configure-eshell ()
@@ -286,18 +243,22 @@
         eshell-hist-ignoredups t
         eshell-scroll-to-bottom-on-input t))
 
-(defun lsp-go-install-save-hooks ()
-  (add-hook 'before-save-hook #'lsp-format-buffer t t)
-  (add-hook 'before-save-hook #'lsp-organize-imports t t))
-(add-hook 'go-ts-mode-hook #'lsp-go-install-save-hooks)
-(lsp-register-custom-settings
- '(("gopls.completeUnimported" t t)
-   ("gopls.staticcheck" t t)))
+(defun my/lsp-save-buffer ()
+  "Format and organize imports when the buffer has a capable LSP server."
+  (when (and (bound-and-true-p lsp-mode) (lsp-workspaces))
+    (with-demoted-errors "LSP formatting before save failed: %S"
+      (when (or (lsp-feature? "textDocument/formatting")
+                (lsp-feature? "textDocument/rangeFormatting"))
+        (lsp-format-buffer)))
+    (with-demoted-errors "LSP import organization before save failed: %S"
+      (when (lsp-feature? "textDocument/codeAction")
+        (lsp-organize-imports)))))
 
-(defun lsp-csharp-install-save-hooks ()
-  (add-hook 'before-save-hook #'lsp-format-buffer t t)
-  (add-hook 'before-save-hook #'lsp-organize-imports t t))
-(add-hook 'csharp-mode-hook #'lsp-csharp-install-save-hooks)
+(defun my/lsp-install-save-hook ()
+  "Install LSP save cleanup for the current buffer."
+  (add-hook 'before-save-hook #'my/lsp-save-buffer t t))
+(add-hook 'go-ts-mode-hook #'my/lsp-install-save-hook)
+(add-hook 'csharp-mode-hook #'my/lsp-install-save-hook)
 
 ;; other configs
 (ligature-set-ligatures 't '("www" "go-ts-mode"))
@@ -353,7 +314,8 @@
 (global-set-key (kbd "s-=") 'text-scale-increase)
 (global-set-key (kbd "s--") 'text-scale-decrease)
 (global-set-key (kbd "s-0") (lambda () (interactive) (text-scale-set 0)))
-(global-set-key (kbd "C-u") 'compile)
+(global-set-key (kbd "C-u") 'universal-argument)
+(global-set-key (kbd "C-c u") 'compile)
 (global-set-key (kbd "C-c C-u") 'shell-command)
 (global-set-key (kbd "C-c t") 'go-test-current-test)
 (global-set-key (kbd "C-c C-t") 'go-test-current-file)
@@ -395,7 +357,6 @@
 (setq inhibit-startup-message t)
 (setq backup-directory-alist `(("." . "~/.saves")))
 (setq projectile-project-search-path '("~/Developer"))
-(setq package-enable-at-startup nil)
 (add-to-list 'major-mode-remap-alist '(go-mode . go-ts-mode))
 (setq magit-repository-directories
         '(("~/Developer" . 0)
@@ -404,8 +365,7 @@
       (concat dired-omit-files "\\|^\\..+$"))
 (setq-default dired-dwim-target t)
 (setq dired-listing-switches "-alh")
-(setq dap-auto-configure-features '(sessions locals controls tooltip))
-(setq org-display-remote-inline-images "download")
+(setq org-display-remote-inline-images 'download)
 (setq org-image-actual-width nil)
 
 (add-to-list 'image-types 'svg)
