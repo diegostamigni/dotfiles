@@ -1,0 +1,4 @@
+;; -*- lexical-binding: t; -*-
+
+;; Straight manages packages; prevent package.el from activating them first.
+(setq package-enable-at-startup nil)
