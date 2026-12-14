@@ -1,0 +1,14 @@
+emacs-early-init
+  h_c19eeeeeeb3fe0 1-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f6bbb3380820315bc8e2f6be3d197dfb7a3f034f",
+  "prompts": {},
+  "humans": {
+    "h_c19eeeeeeb3fe0": {
+      "author": "Diego Stamigni <diego.stamigni@gmail.com>"
+    }
+  }
+}
